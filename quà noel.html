@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quà Noel 🎄 - Nguyễn Đức Hiếu ❤️ Dương Thanh Thảo</title>
+    <!-- Tải Tailwind CSS và Google Fonts tròn trịa hỗ trợ tiếng Việt -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Baloo 2', cursive, sans-serif;
+            background: radial-gradient(circle at 50% 18%, #1d4279 0%, #0d1f3c 55%, #050c1a 100%);
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            color: #fff;
+            touch-action: none;
+        }
+
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+
+        /* Đèn nhấp nháy dọc viền trên */
+        .fairy-lights {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 25;
+            pointer-events: none;
+            border-top: 2px solid #243b55;
+        }
+
+        .bulb {
+            width: 11px;
+            height: 15px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            margin-top: -2px;
+            animation: twinkle 1.6s infinite alternate ease-in-out;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.4; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1.15); filter: brightness(1.4); }
+        }
+
+        /* Hiệu ứng rung màn hình khi trúng bẫy */
+        .shake-screen {
+            animation: screenShake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-8px, 4px) rotate(-0.8deg); }
+            40% { transform: translate(8px, -5px) rotate(0.8deg); }
+            60% { transform: translate(-6px, 3px) rotate(-0.5deg); }
+            80% { transform: translate(6px, -2px) rotate(0.5deg); }
+        }
+
+        /* Hiệu ứng nảy nút bấm */
+        .btn-bounce {
+            animation: gentlePop 1.8s infinite ease-in-out;
+        }
+
+        @keyframes gentlePop {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        /* Glassmorphism */
+        .glass-card {
+            background: rgba(15, 30, 58, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Khung ảnh Polaroid phát sáng ở cuối game */
+        .polaroid-frame {
+            background: #fffdf7;
+            padding: 8px 8px 22px 8px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(250, 204, 21, 0.35), 0 0 0 2px rgba(253, 224, 71, 0.65);
+            transform: rotate(-1.5deg);
+            transition: transform 0.3s ease;
+        }
+        .polaroid-frame:hover {
+            transform: rotate(0deg) scale(1.02);
+        }
+
+        /* Viền hào quang vàng khi bật chế độ Fever x2 */
+        .fever-glow {
+            box-shadow: inset 0 0 55px rgba(250, 204, 21, 0.65);
+        }
+
+        /* Canvas chính chiếm toàn màn hình */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+        }
+
+        /* Cho phép cuộn dọc nhẹ bên trong card modal trên màn hình nhỏ */
+        .modal-scroll {
+            max-height: 92vh;
+            max-height: 92dvh;
+            overflow-y: auto;
+            touch-action: pan-y;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Dải đèn nhấp nháy phía trên -->
+    <div id="fairyLights" class="fairy-lights"></div>
+
+    <!-- Canvas trò chơi (tuyết, Hiếu thả quà, vật phẩm, Giỏ Thảo, chữ bay, pháo hoa) -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD (Thanh thông tin khi đang chơi) -->
+    <div id="gameHud" class="fixed top-3 left-0 right-0 z-20 px-3 sm:px-5 pointer-events-none hidden">
+        <div class="max-w-2xl mx-auto flex flex-col gap-1.5">
+            <!-- Tên game nổi bật trên giao diện chơi -->
+            <div class="text-center -mb-1">
+                <span class="inline-block bg-slate-900/70 border border-amber-300/40 rounded-full px-3 py-0.5 text-xs font-extrabold text-amber-300 shadow backdrop-blur-md">
+                    Quà Noel 🎄
+                </span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 bg-slate-900/75 border border-white/20 rounded-2xl px-3 py-1 shadow-lg backdrop-blur-md">
+                    <span class="text-xs sm:text-sm text-amber-300 font-bold">ĐIỂM:</span>
+                    <span id="scoreVal" class="text-lg sm:text-xl font-extrabold text-white leading-none">0</span>
+                    <span id="comboBadge" class="hidden text-xs font-extrabold bg-amber-400 text-red-900 px-2 py-0.5 rounded-full animate-pulse">FEVER x2</span>
+                </div>
+
+                <div id="livesVal" class="flex items-center gap-0.5 bg-slate-900/75 border border-white/20 rounded-2xl px-3 py-1 shadow-lg text-lg sm:text-xl backdrop-blur-md">
+                    ❤️❤️❤️
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <div class="bg-slate-900/75 border border-white/20 rounded-2xl px-3 py-1 shadow-lg backdrop-blur-md flex items-center gap-1">
+                        <span class="text-sm">⏱️</span>
+                        <span id="timerVal" class="text-base sm:text-lg font-extrabold text-emerald-300 leading-none">45s</span>
+                    </div>
+                    <button id="hudMusicBtn" type="button" onclick="toggleSound()"
+                        class="pointer-events-auto bg-slate-900/75 hover:bg-slate-800 border border-white/25 rounded-2xl w-9 h-9 flex items-center justify-center shadow-lg text-base transition active:scale-90">
+                        🔊
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh tiến độ độ ấm áp Noel -->
+            <div class="w-full max-w-sm mx-auto bg-slate-900/70 border border-white/15 rounded-full px-2.5 py-0.5 backdrop-blur-md shadow">
+                <div class="flex justify-between text-[10px] font-bold text-amber-200 px-1">
+                    <span>🔥 Độ ấm áp Noel</span>
+                    <span id="warmthText">0%</span>
+                </div>
+                <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden mb-0.5">
+                    <div id="warmthBar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-yellow-200 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Màn hình bắt đầu -->
+    <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-3 bg-black/45 backdrop-blur-[2px]">
+        <div class="glass-card modal-scroll rounded-3xl p-4 sm:p-6 max-w-md w-full text-center relative">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-amber-300 drop-shadow-[0_3px_0_#991b1b] leading-tight">
+                Quà Noel 🎄
+            </h1>
+            <div class="inline-block bg-rose-500/30 border border-rose-300/50 rounded-full px-3 py-0.5 text-xs font-bold text-rose-100 mt-1 mb-3">
+                Nguyễn Đức Hiếu ❤️ Dương Thanh Thảo
+            </div>
+
+            <!-- Khu vực Chọn Ảnh Cặp Đôi (tùy chọn tải ảnh thật hoặc dùng Chibi mặc định) -->
+            <div class="bg-white/10 border border-white/15 rounded-2xl p-3 mb-3">
+                <p class="text-xs font-bold text-amber-200 mb-2">✨ Chọn Ảnh Cặp Đôi (hoặc giữ nguyên Chibi mặc định)</p>
+                <div class="flex justify-center items-start gap-4">
+                    <!-- Ảnh Hiếu -->
+                    <label class="cursor-pointer flex flex-col items-center group">
+                        <div class="relative w-16 h-16 rounded-full border-2 border-amber-300 overflow-hidden bg-slate-800 shadow-lg group-hover:scale-105 transition">
+                            <canvas id="previewHieu" width="128" height="128" class="w-full h-full object-cover"></canvas>
+                            <span class="absolute bottom-0 inset-x-0 bg-black/60 text-[9px] text-white font-bold py-0.5">Đổi ảnh</span>
+                        </div>
+                        <span class="text-[11px] font-bold text-amber-200 mt-1">Hiếu (Thả quà)</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'hieu')">
+                    </label>
+
+                    <!-- Tim ở giữa -->
+                    <div class="text-xl self-center -mt-4 animate-pulse">💖</div>
+
+                    <!-- Ảnh Thảo -->
+                    <label class="cursor-pointer flex flex-col items-center group">
+                        <div class="relative w-16 h-16 rounded-full border-2 border-rose-300 overflow-hidden bg-slate-800 shadow-lg group-hover:scale-105 transition">
+                            <canvas id="previewThao" width="128" height="128" class="w-full h-full object-cover"></canvas>
+                            <span class="absolute bottom-0 inset-x-0 bg-black/60 text-[9px] text-white font-bold py-0.5">Đổi ảnh</span>
+                        </div>
+                        <span class="text-[11px] font-bold text-rose-200 mt-1">Thảo (Hứng quà)</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'thao')">
+                    </label>
+                </div>
+
+                <!-- Tùy chọn ảnh kỷ niệm cuối game -->
+                <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-center gap-2">
+                    <label class="cursor-pointer inline-flex items-center gap-1.5 bg-amber-400/20 hover:bg-amber-400/35 border border-amber-300/40 rounded-full px-3 py-1 text-[11px] font-bold text-amber-100 transition">
+                        <span>📸 Ảnh kỷ niệm cuối game (Chibi / Đôi)</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'couple')">
+                    </label>
+                    <span id="coupleUploadTick" class="text-xs text-emerald-300 font-bold hidden">✓ Đã chọn</span>
+                </div>
+            </div>
+
+            <!-- Bảng điểm nhanh -->
+            <div class="grid grid-cols-2 gap-1.5 text-left text-[11px] sm:text-xs bg-slate-900/50 rounded-2xl p-2.5 mb-3.5 border border-white/10">
+                <div>🎁 Hộp quà: <strong class="text-amber-300">+10</strong></div>
+                <div>💖 Tim Hiếu: <strong class="text-rose-300">+15</strong></div>
+                <div>🧋 Trà sữa / 🍰: <strong class="text-emerald-300">+10</strong></div>
+                <div>⭐ Sao Noel: <strong class="text-yellow-300">Fever x2 (5s)</strong></div>
+                <div class="col-span-2 text-center text-rose-200 pt-1 border-t border-white/10">
+                    🧦 Tất hôi • 🥦 Bông cải • 💣 Bom: <strong class="text-red-400">-1 mạng!</strong>
+                </div>
+            </div>
+
+            <button id="startBtn" type="button" onclick="startGame()"
+                class="btn-bounce w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 via-red-500 to-amber-500 hover:brightness-110 active:scale-95 text-white font-extrabold text-lg sm:text-xl shadow-[0_5px_0_#7f1d1d] transition">
+                BẮT ĐẦU CHƠI! 🚀
+            </button>
+            <p class="text-[11px] text-blue-200/80 mt-2">
+                📱 Vuốt/kéo màn hình • 💻 Chuột hoặc phím ⬅️ ➡️
+            </p>
+        </div>
+    </div>
+
+    <!-- Màn hình kết thúc (Thiệp Polaroid + Nút Troll) -->
+    <div id="endScreen" class="fixed inset-0 z-30 hidden items-center justify-center p-3 bg-black/65 backdrop-blur-sm">
+        <div id="endCard" class="glass-card modal-scroll rounded-3xl p-4 sm:p-5 max-w-md w-full text-center relative">
+            <h2 class="font-script text-3xl text-amber-300 mb-0.5">Merry Christmas!</h2>
+            <div id="rankBadge" class="inline-block bg-amber-400 text-red-950 font-extrabold text-xs px-3 py-0.5 rounded-full shadow mb-2.5">
+                Danh hiệu: Bậc Thầy Hứng Tim
+            </div>
+
+            <!-- Khung ảnh Polaroid phát sáng -->
+            <div class="polaroid-frame w-52 sm:w-56 mx-auto mb-3">
+                <div class="w-full h-36 sm:h-40 rounded-md overflow-hidden bg-gradient-to-br from-rose-950 via-red-900 to-amber-950 flex items-center justify-center relative">
+                    <img id="polaroidImg" class="w-full h-full object-cover hidden" alt="Ảnh cặp đôi">
+                    <canvas id="polaroidChibiCanvas" width="320" height="220" class="w-full h-full"></canvas>
+                </div>
+                <div class="text-red-900 font-extrabold text-xs sm:text-sm mt-1.5 leading-tight">
+                    Nguyễn Đức Hiếu ❤️ Dương Thanh Thảo
+                </div>
+            </div>
+
+            <!-- Thống kê điểm -->
+            <div class="flex justify-center gap-3 mb-2.5">
+                <div class="bg-white/10 border border-white/15 rounded-xl px-4 py-1">
+                    <div class="text-[10px] text-blue-200">Tổng điểm</div>
+                    <div id="finalScore" class="text-xl font-extrabold text-amber-300">0</div>
+                </div>
+                <div class="bg-white/10 border border-white/15 rounded-xl px-4 py-1">
+                    <div class="text-[10px] text-blue-200">Độ ấm áp</div>
+                    <div id="finalWarmth" class="text-xl font-extrabold text-rose-300">0%</div>
+                </div>
+            </div>
+
+            <p id="finalWish" class="text-xs sm:text-sm text-blue-50 leading-relaxed mb-3 px-1">
+                Chúc Dương Thanh Thảo một mùa Giáng sinh thật ấm áp, luôn cười tươi và hạnh phúc bên Nguyễn Đức Hiếu nhé!
+            </p>
+
+            <!-- Câu hỏi chốt hạ + Nút Troll -->
+            <div id="trollSection" class="bg-slate-900/70 border border-white/15 rounded-2xl p-3 mb-3 relative min-h-[118px] flex flex-col justify-between">
+                <p class="text-sm font-bold text-amber-200">
+                    Giáng sinh này đi chơi với Hiếu nhé? 🥰
+                </p>
+                <div id="trollMsg" class="text-[11px] text-rose-300 font-bold min-h-[16px] my-1"></div>
+                <div class="flex items-center justify-center gap-3 relative h-11">
+                    <button id="yesBtn" type="button" onclick="acceptDate()"
+                        class="px-5 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:brightness-110 active:scale-95 text-white font-extrabold text-sm shadow-lg transition z-10">
+                        Có chứ! 💖
+                    </button>
+                    <button id="noBtn" type="button"
+                        class="px-4 py-1.5 rounded-xl bg-slate-600 hover:bg-slate-500 text-slate-100 font-bold text-sm shadow transition">
+                        Không nhé 😜
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thông báo ngọt ngào khi bấm Có chứ -->
+            <div id="dateAcceptedBox" class="hidden bg-rose-500/25 border-2 border-rose-300 rounded-2xl p-3 mb-3 animate-pulse">
+                <div class="text-base font-extrabold text-amber-200">💖 Đã chốt kèo Giáng sinh! 💖</div>
+                <p class="text-xs text-white mt-0.5">
+                    Hẹn gặp công chúa <strong>Dương Thanh Thảo</strong> nha! Hiếu thương Thảo 3000!
+                </p>
+            </div>
+
+            <!-- Nút hành động cuối game -->
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="openStartScreen()"
+                    class="py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-xs sm:text-sm border border-white/20 transition">
+                    📸 Đổi ảnh khác
+                </button>
+                <button type="button" onclick="startGame()"
+                    class="py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-[0_3px_0_#065f46] transition">
+                    Chơi lại! 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. DẢI ĐÈN NHẤP NHÁY
+        ===================================================================== */
+        function buildFairyLights() {
+            const box = document.getElementById('fairyLights');
+            box.innerHTML = '';
+            const colors = ['#f43f5e', '#facc15', '#38bdf8', '#4ade80', '#fb923c', '#f472b6'];
+            const total = window.innerWidth < 640 ? 15 : 28;
+            for (let i = 0; i < total; i++) {
+                const b = document.createElement('div');
+                const c = colors[i % colors.length];
+                b.className = 'bulb';
+                b.style.backgroundColor = c;
+                b.style.boxShadow = `0 0 10px ${c}, 0 0 16px ${c}`;
+                b.style.animationDelay = `${(i % 4) * 0.3}s`;
+                box.appendChild(b);
+            }
+        }
+
+        /* =====================================================================
+           2. ẢNH CẶP ĐÔI (FILEREADER DATAURL) & VẼ CHIBI MẶC ĐỊNH
+        ===================================================================== */
+        const photos = {
+            hieu: null,
+            thao: null,
+            couple: null,
+            coupleDataUrl: null
+        };
+
+        // Vẽ avatar chibi bé trai đeo kính, tóc đen, đội mũ Noel (Hiếu)
+        function drawChibiHieu(c, x, y, r) {
+            c.save();
+            c.translate(x, y);
+            // Nền tròn ấm áp
+            c.fillStyle = '#334155';
+            c.beginPath();
+            c.arc(0, 0, r, 0, Math.PI * 2);
+            c.fill();
+
+            // Áo khoác đen + cổ áo xanh
+            c.fillStyle = '#1e293b';
+            c.beginPath();
+            c.arc(0, r * 0.85, r * 0.65, Math.PI, 0);
+            c.fill();
+            c.fillStyle = '#3b82f6';
+            c.beginPath();
+            c.moveTo(-r * 0.25, r * 0.4);
+            c.lineTo(0, r * 0.65);
+            c.lineTo(r * 0.25, r * 0.4);
+            c.fill();
+
+            // Khuôn mặt
+            c.fillStyle = '#fde6cc';
+            c.beginPath();
+            c.arc(0, r * 0.08, r * 0.56, 0, Math.PI * 2);
+            c.fill();
+
+            // Tóc đen
+            c.fillStyle = '#18181b';
+            c.beginPath();
+            c.arc(0, -r * 0.04, r * 0.58, Math.PI * 0.95, Math.PI * 2.05);
+            c.fill();
+
+            // Mắt cười + kính cận
+            c.strokeStyle = '#111827';
+            c.lineWidth = Math.max(1.8, r * 0.06);
+            c.beginPath();
+            c.arc(-r * 0.22, r * 0.08, r * 0.16, 0, Math.PI * 2);
+            c.stroke();
+            c.beginPath();
+            c.arc(r * 0.22, r * 0.08, r * 0.16, 0, Math.PI * 2);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(-r * 0.06, r * 0.08);
+            c.lineTo(r * 0.06, r * 0.08);
+            c.stroke();
+
+            // Miệng cười
+            c.strokeStyle = '#e11d48';
+            c.beginPath();
+            c.arc(0, r * 0.24, r * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
+            c.stroke();
+
+            // Má hồng
+            c.fillStyle = 'rgba(251, 113, 133, 0.45)';
+            c.beginPath(); c.arc(-r * 0.34, r * 0.22, r * 0.08, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(r * 0.34, r * 0.22, r * 0.08, 0, Math.PI * 2); c.fill();
+
+            // Mũ Noel đỏ trên đầu
+            c.fillStyle = '#dc2626';
+            c.beginPath();
+            c.moveTo(-r * 0.56, -r * 0.24);
+            c.quadraticCurveTo(0, -r * 1.15, r * 0.62, -r * 0.35);
+            c.lineTo(r * 0.56, -r * 0.24);
+            c.closePath();
+            c.fill();
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.roundRect(-r * 0.58, -r * 0.34, r * 1.16, r * 0.2, r * 0.1);
+            c.fill();
+            c.beginPath();
+            c.arc(r * 0.62, -r * 0.35, r * 0.14, 0, Math.PI * 2);
+            c.fill();
+
+            c.restore();
+        }
+
+        // Vẽ avatar chibi bé gái tóc dài đội mũ gấu hồng lông xù (Thảo)
+        function drawChibiThao(c, x, y, r) {
+            c.save();
+            c.translate(x, y);
+            // Nền tròn hồng nhạt
+            c.fillStyle = '#4c1d3d';
+            c.beginPath();
+            c.arc(0, 0, r, 0, Math.PI * 2);
+            c.fill();
+
+            // Tai gấu hồng
+            c.fillStyle = '#f472b6';
+            c.beginPath(); c.arc(-r * 0.48, -r * 0.54, r * 0.24, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(r * 0.48, -r * 0.54, r * 0.24, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#fbcfe8';
+            c.beginPath(); c.arc(-r * 0.48, -r * 0.54, r * 0.12, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(r * 0.48, -r * 0.54, r * 0.12, 0, Math.PI * 2); c.fill();
+
+            // Mũ gấu hồng trùm đầu
+            c.fillStyle = '#ec4899';
+            c.beginPath();
+            c.arc(0, -r * 0.02, r * 0.72, 0, Math.PI * 2);
+            c.fill();
+
+            // Viền lông trắng xù quanh mặt
+            c.fillStyle = '#fdf2f8';
+            c.beginPath();
+            c.arc(0, r * 0.1, r * 0.56, 0, Math.PI * 2);
+            c.fill();
+
+            // Tóc dài đen
+            c.fillStyle = '#1f2937';
+            c.beginPath();
+            c.arc(0, r * 0.04, r * 0.5, Math.PI * 0.85, Math.PI * 2.15);
+            c.fill();
+
+            // Khuôn mặt dễ thương
+            c.fillStyle = '#fde6cc';
+            c.beginPath();
+            c.arc(0, r * 0.12, r * 0.46, 0, Math.PI * 2);
+            c.fill();
+
+            // Mắt tròn long lanh
+            c.fillStyle = '#1f2937';
+            c.beginPath(); c.arc(-r * 0.18, r * 0.12, r * 0.075, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(r * 0.18, r * 0.12, r * 0.075, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#fff';
+            c.beginPath(); c.arc(-r * 0.16, r * 0.09, r * 0.03, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(r * 0.2, r * 0.09, r * 0.03, 0, Math.PI * 2); c.fill();
+
+            // Má hồng & miệng cười
+            c.fillStyle = 'rgba(244, 63, 94, 0.5)';
+            c.beginPath(); c.arc(-r * 0.29, r * 0.22, r * 0.075, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(r * 0.29, r * 0.22, r * 0.075, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#e11d48';
+            c.lineWidth = Math.max(1.8, r * 0.055);
+            c.beginPath();
+            c.arc(0, r * 0.22, r * 0.1, 0.15 * Math.PI, 0.85 * Math.PI);
+            c.stroke();
+
+            // Mõm gấu nhỏ trên đỉnh mũ
+            c.fillStyle = '#fbcfe8';
+            c.beginPath();
+            c.ellipse(0, -r * 0.48, r * 0.18, r * 0.12, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#be185d';
+            c.beginPath();
+            c.arc(0, -r * 0.5, r * 0.05, 0, Math.PI * 2);
+            c.fill();
+
+            c.restore();
+        }
+
+        // Vẽ ảnh tròn lên Canvas (hoặc fallback về chibi mặc định)
+        function drawAvatarCircle(c, imgObj, fallbackFn, x, y, r, borderColor = '#fde047') {
+            c.save();
+            c.beginPath();
+            c.arc(x, y, r, 0, Math.PI * 2);
+            c.closePath();
+            c.clip();
+            if (imgObj) {
+                const size = Math.min(imgObj.width, imgObj.height);
+                const sx = (imgObj.width - size) / 2;
+                const sy = (imgObj.height - size) / 2;
+                c.drawImage(imgObj, sx, sy, size, size, x - r, y - r, r * 2, r * 2);
+            } else {
+                fallbackFn(c, x, y, r);
+            }
+            c.restore();
+
+            c.save();
+            c.strokeStyle = borderColor;
+            c.lineWidth = 3;
+            c.beginPath();
+            c.arc(x, y, r, 0, Math.PI * 2);
+            c.stroke();
+            c.restore();
+        }
+
+        function refreshPreviewAvatars() {
+            const pH = document.getElementById('previewHieu').getContext('2d');
+            pH.clearRect(0, 0, 128, 128);
+            drawAvatarCircle(pH, photos.hieu, drawChibiHieu, 64, 64, 60, '#fde047');
+
+            const pT = document.getElementById('previewThao').getContext('2d');
+            pT.clearRect(0, 0, 128, 128);
+            drawAvatarCircle(pT, photos.thao, drawChibiThao, 64, 64, 60, '#fda4af');
+        }
+
+        function refreshPolaroid() {
+            const imgEl = document.getElementById('polaroidImg');
+            const canvasEl = document.getElementById('polaroidChibiCanvas');
+            if (photos.coupleDataUrl) {
+                imgEl.src = photos.coupleDataUrl;
+                imgEl.classList.remove('hidden');
+                canvasEl.classList.add('hidden');
+            } else {
+                imgEl.classList.add('hidden');
+                canvasEl.classList.remove('hidden');
+                const c = canvasEl.getContext('2d');
+                c.clearRect(0, 0, 320, 220);
+                // Nền Giáng sinh ấm áp trong khung Polaroid
+                const g = c.createRadialGradient(160, 110, 20, 160, 110, 180);
+                g.addColorStop(0, '#9f1239');
+                g.addColorStop(1, '#450a0a');
+                c.fillStyle = g;
+                c.fillRect(0, 0, 320, 220);
+                // Ánh sáng lấp lánh
+                c.font = '20px sans-serif';
+                c.fillText('✨', 38, 45);
+                c.fillText('💖', 148, 52);
+                c.fillText('✨', 265, 45);
+                c.fillText('🎁', 146, 178);
+                // Hai avatar đứng sát nhau
+                drawAvatarCircle(c, photos.hieu, drawChibiHieu, 108, 118, 58, '#fde047');
+                drawAvatarCircle(c, photos.thao, drawChibiThao, 212, 118, 58, '#fda4af');
+            }
+        }
+
+        function handlePhotoUpload(event, target) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const dataUrl = e.target.result;
+                if (target === 'couple') {
+                    photos.coupleDataUrl = dataUrl;
+                    document.getElementById('coupleUploadTick').classList.remove('hidden');
+                    refreshPolaroid();
+                    return;
+                }
+                const img = new Image();
+                img.onload = function () {
+                    photos[target] = img;
+                    refreshPreviewAvatars();
+                    refreshPolaroid();
+                };
+                img.src = dataUrl;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        /* =====================================================================
+           3. HỆ THỐNG ÂM THANH (WEB AUDIO API)
+        ===================================================================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AC();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, dur = 0.14, type = 'sine', vol = 0.1, slideTo = null) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + dur);
+            } catch (e) {}
+        }
+
+        function sfxPop() { playTone(520, 0.1, 'sine', 0.12, 880); }
+        function sfxHeartStar() {
+            playTone(660, 0.12, 'triangle', 0.13);
+            setTimeout(() => playTone(990, 0.18, 'sine', 0.12), 70);
+            setTimeout(() => playTone(1320, 0.25, 'sine', 0.1), 140);
+        }
+        function sfxTrap() {
+            playTone(220, 0.22, 'sawtooth', 0.12, 75);
+            setTimeout(() => playTone(150, 0.25, 'square', 0.08, 60), 90);
+        }
+        function sfxWinJingle() {
+            const melody = [
+                [659, 0.16], [659, 0.16], [659, 0.3],
+                [659, 0.16], [659, 0.16], [659, 0.3],
+                [659, 0.16], [784, 0.16], [523, 0.22], [587, 0.1], [659, 0.45]
+            ];
+            let delay = 0;
+            melody.forEach(([f, d]) => {
+                setTimeout(() => playTone(f, d * 1.1, 'triangle', 0.09), delay);
+                delay += d * 1000 + 30;
+            });
+        }
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('hudMusicBtn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        /* =====================================================================
+           4. CẤU HÌNH CANVAS, NHÂN VẬT & VẬT PHẨM
+        ===================================================================== */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+
+        const game = {
+            running: false,
+            score: 0,
+            lives: 3,
+            timeLeft: 45,
+            feverTime: 0,
+            spawnTimer: 0,
+            lastFrame: 0,
+            elapsed: 0
+        };
+
+        // Hiếu thả quà ở trên cùng
+        const dropper = {
+            x: window.innerWidth / 2,
+            y: 96,
+            vx: 165,
+            r: 28,
+            bob: 0
+        };
+
+        // Thảo hứng quà ở dưới
+        const player = {
+            x: window.innerWidth / 2,
+            y: window.innerHeight - 92,
+            w: 100,
+            h: 60,
+            speed: 540,
+            bounce: 0,
+            sadTimer: 0
+        };
+
+        const keys = { left: false, right: false };
+        let snow = [];
+        let items = [];
+        let floatTexts = [];
+        let particles = [];
+
+        function resizeCanvas() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+            player.y = H - (W < 640 ? 90 : 96);
+            player.x = Math.min(Math.max(player.x, player.w / 2 + 10), W - player.w / 2 - 10);
+            dropper.y = W < 640 ? 108 : 112;
+            dropper.r = W < 640 ? 25 : 30;
+            dropper.x = Math.min(Math.max(dropper.x, dropper.r + 16), W - dropper.r - 16);
+        }
+
+        function initSnow() {
+            snow = [];
+            const count = W < 640 ? 45 : 80;
+            for (let i = 0; i < count; i++) {
+                snow.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    r: Math.random() * 2.6 + 1,
+                    vy: Math.random() * 55 + 25,
+                    vx: Math.random() * 24 - 12
+                });
+            }
+        }
+
+        const ITEM_TYPES = [
+            { kind: 'gift',  emoji: '🎁', points: 10, trap: false, text: 'Chuẩn bài luôn! +10', color: '#fde047', weight: 30 },
+            { kind: 'heart', emoji: '💖', points: 15, trap: false, text: 'Nhớ Thảo! +15', color: '#fb7185', weight: 22 },
+            { kind: 'tea',   emoji: '🧋', points: 10, trap: false, text: 'Ăn cho béo! +10', color: '#6ee7b7', weight: 15 },
+            { kind: 'cake',  emoji: '🍰', points: 10, trap: false, text: 'Thương 3000! +10', color: '#fbcfe8', weight: 13 },
+            { kind: 'star',  emoji: '⭐', points: 25, trap: false, text: 'FEVER x2! +25', color: '#fef08a', weight: 7 },
+            { kind: 'sock',  emoji: '🧦', points: 0,  trap: true,  text: 'Ái! Né ra Thảo ơi!', color: '#f87171', weight: 5 },
+            { kind: 'broc',  emoji: '🥦', points: 0,  trap: true,  text: 'Bông cải kìa! Chạy!', color: '#86efac', weight: 4 },
+            { kind: 'bomb',  emoji: '💣', points: 0,  trap: true,  text: 'Bùm! Mất 1 mạng!', color: '#fca5a5', weight: 5 }
+        ];
+
+        function pickRandomItem() {
+            const total = ITEM_TYPES.reduce((s, t) => s + t.weight, 0);
+            let r = Math.random() * total;
+            for (const t of ITEM_TYPES) {
+                r -= t.weight;
+                if (r <= 0) return t;
+            }
+            return ITEM_TYPES[0];
+        }
+
+        function spawnItemFromHiếu() {
+            const type = pickRandomItem();
+            const speedBoost = 1 + (game.elapsed / 45) * 0.9;
+            items.push({
+                ...type,
+                x: dropper.x,
+                y: dropper.y + dropper.r + 6,
+                vy: (Math.random() * 65 + 150) * speedBoost,
+                vx: (Math.random() - 0.5) * 35,
+                size: W < 640 ? 33 : 38,
+                rot: (Math.random() - 0.5) * 0.4,
+                vRot: (Math.random() - 0.5) * 2.2
+            });
+            dropper.bob = Math.PI;
+        }
+
+        function spawnFloatText(x, y, text, color = '#fff', size = 18) {
+            floatTexts.push({ x, y, text, color, size, vy: -75, alpha: 1, life: 0.95 });
+        }
+
+        function spawnBurst(x, y, emojis = ['❤️', '✨'], count = 14) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = Math.random() * 210 + 60;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 60,
+                    g: 320,
+                    emoji: emojis[Math.floor(Math.random() * emojis.length)],
+                    size: Math.random() * 14 + 14,
+                    alpha: 1,
+                    life: Math.random() * 0.55 + 0.5
+                });
+            }
+        }
+
+        /* =====================================================================
+           5. ĐIỀU KHIỂN
+        ===================================================================== */
+        function movePlayerTo(clientX) {
+            player.x = Math.min(Math.max(clientX, player.w / 2 + 6), W - player.w / 2 - 6);
+        }
+        window.addEventListener('pointermove', (e) => { if (game.running) movePlayerTo(e.clientX); });
+        window.addEventListener('pointerdown', (e) => {
+            if (!game.running || e.target.closest('button')) return;
+            movePlayerTo(e.clientX);
+        });
+        window.addEventListener('touchmove', (e) => {
+            if (game.running && e.touches && e.touches.length > 0) movePlayerTo(e.touches[0].clientX);
+        }, { passive: true });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+        });
+
+        /* =====================================================================
+           6. BẮT ĐẦU / KẾT THÚC / ĐỔI ẢNH
+        ===================================================================== */
+        function openStartScreen() {
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('flex');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        function startGame() {
+            ensureAudio();
+            game.running = true;
+            game.score = 0;
+            game.lives = 3;
+            game.timeLeft = 45;
+            game.feverTime = 0;
+            game.spawnTimer = 0.25;
+            game.elapsed = 0;
+            items = [];
+            floatTexts = [];
+            particles = [];
+            player.x = W / 2;
+            player.sadTimer = 0;
+            dropper.x = W / 2;
+
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('flex');
+            document.getElementById('gameHud').classList.remove('hidden');
+            document.body.classList.remove('fever-glow');
+
+            // Reset phần troll
+            document.getElementById('trollSection').classList.remove('hidden');
+            document.getElementById('dateAcceptedBox').classList.add('hidden');
+            document.getElementById('trollMsg').textContent = '';
+            const noBtn = document.getElementById('noBtn');
+            noBtn.style.position = 'static';
+            noBtn.style.left = '';
+            noBtn.style.top = '';
+
+            updateHud();
+            sfxPop();
+        }
+
+        function updateHud() {
+            document.getElementById('scoreVal').textContent = game.score;
+            document.getElementById('timerVal').textContent = `${Math.max(0, Math.ceil(game.timeLeft))}s`;
+            document.getElementById('livesVal').textContent = '❤️'.repeat(Math.max(0, game.lives)) + '🤍'.repeat(Math.max(0, 3 - game.lives));
+
+            const warmth = Math.min(100, Math.floor((game.score / 320) * 100));
+            document.getElementById('warmthText').textContent = `${warmth}%`;
+            document.getElementById('warmthBar').style.width = `${warmth}%`;
+
+            const badge = document.getElementById('comboBadge');
+            if (game.feverTime > 0) {
+                badge.classList.remove('hidden');
+                badge.textContent = `FEVER x2 (${Math.ceil(game.feverTime)}s)`;
+                document.body.classList.add('fever-glow');
+            } else {
+                badge.classList.add('hidden');
+                document.body.classList.remove('fever-glow');
+            }
+        }
+
+        function endGame() {
+            game.running = false;
+            document.getElementById('gameHud').classList.add('hidden');
+            document.body.classList.remove('fever-glow');
+
+            const warmth = Math.min(100, Math.floor((game.score / 320) * 100));
+            document.getElementById('finalScore').textContent = game.score;
+            document.getElementById('finalWarmth').textContent = `${warmth}%`;
+
+            let rank = 'Cô Bé Bán Diêm Đáng Yêu 🧸';
+            let wish = 'Điểm hơi khiêm tốn nhưng độ dễ thương vô cực! Thương Dương Thanh Thảo 3000 nha!';
+            if (game.score >= 300) {
+                rank = 'Bậc Thầy Hứng Tim 👑💖';
+                wish = 'Đỉnh quá Thảo ơi! Hứng trọn tim Hiếu rồi thì Giáng sinh này đi chơi cùng Hiếu nhé!';
+            } else if (game.score >= 160) {
+                rank = 'Nữ Hoàng Quà Noel 🎁✨';
+                wish = 'Tay nhanh như chớp luôn! Chúc Thảo một mùa Noel thật ấm áp, cười thật tươi bên Hiếu nha!';
+            }
+
+            document.getElementById('rankBadge').textContent = `Danh hiệu: ${rank}`;
+            document.getElementById('finalWish').textContent = wish;
+            refreshPolaroid();
+
+            const endEl = document.getElementById('endScreen');
+            endEl.classList.remove('hidden');
+            endEl.classList.add('flex');
+
+            sfxWinJingle();
+            spawnBurst(W / 2, H / 2, ['🎄', '💖', '🎁', '✨', '❄️'], 34);
+        }
+
+        /* =====================================================================
+           7. NÚT TROLL "KHÔNG NHÉ 😜" CHẠY TRỐN
+        ===================================================================== */
+        const trollQuotes = [
+            'Đừng mơ bấm được nút này! 😝',
+            'Hỏng rồi, tay trượt kìa!',
+            'Nút này bị Hiếu yểm bùa rồi nha! 🪄',
+            'Thôi bấm "Có chứ!" đi màaaa 💖',
+            'Né nhanh hơn cả tất hôi luôn!'
+        ];
+        let trollIdx = 0;
+
+        function dodgeNoButton(e) {
+            if (e) e.preventDefault();
+            const btn = document.getElementById('noBtn');
+            const box = document.getElementById('trollSection');
+            const maxX = Math.max(30, box.clientWidth - btn.offsetWidth - 16);
+            const maxY = Math.max(16, box.clientHeight - btn.offsetHeight - 16);
+            btn.style.position = 'absolute';
+            btn.style.left = `${Math.floor(Math.random() * maxX)}px`;
+            btn.style.top = `${Math.floor(Math.random() * maxY)}px`;
+            document.getElementById('trollMsg').textContent = trollQuotes[trollIdx % trollQuotes.length];
+            trollIdx++;
+            playTone(420, 0.08, 'triangle', 0.08, 680);
+        }
+
+        const noBtnEl = document.getElementById('noBtn');
+        noBtnEl.addEventListener('mouseenter', dodgeNoButton);
+        noBtnEl.addEventListener('touchstart', dodgeNoButton, { passive: false });
+        noBtnEl.addEventListener('click', dodgeNoButton);
+
+        function acceptDate() {
+            document.getElementById('trollSection').classList.add('hidden');
+            document.getElementById('dateAcceptedBox').classList.remove('hidden');
+            sfxWinJingle();
+            for (let i = 0; i < 4; i++) {
+                setTimeout(() => {
+                    spawnBurst(
+                        Math.random() * (W * 0.7) + W * 0.15,
+                        Math.random() * (H * 0.4) + H * 0.2,
+                        ['💖', '❤️', '💕', '🥰', '✨'],
+                        28
+                    );
+                }, i * 260);
+            }
+        }
+
+        /* =====================================================================
+           8. VẼ HIẾU THẢ QUÀ (TRÊN) & GIỎ THẢO HỨNG QUÀ (DƯỚI)
+        ===================================================================== */
+        function drawDropperHieu() {
+            ctx.save();
+            const dy = dropper.y + Math.sin(dropper.bob) * 5;
+            // Hào quang phía sau Hiếu
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.2)';
+            ctx.beginPath();
+            ctx.arc(dropper.x, dy, dropper.r + 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawAvatarCircle(ctx, photos.hieu, drawChibiHieu, dropper.x, dy, dropper.r, '#fde047');
+
+            // Mũ Noel nhỏ đội lên khung tròn nếu người dùng đã tải ảnh thật
+            if (photos.hieu) {
+                const r = dropper.r;
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.moveTo(dropper.x - r * 0.7, dy - r * 0.65);
+                ctx.quadraticCurveTo(dropper.x, dy - r * 1.65, dropper.x + r * 0.8, dy - r * 0.85);
+                ctx.lineTo(dropper.x + r * 0.7, dy - r * 0.65);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.roundRect(dropper.x - r * 0.72, dy - r * 0.74, r * 1.44, r * 0.22, 6);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(dropper.x + r * 0.8, dy - r * 0.85, r * 0.16, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Nhãn tên nhỏ "Hiếu 🎅"
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.beginPath();
+            ctx.roundRect(dropper.x - 28, dy + dropper.r - 4, 56, 17, 6);
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 11px "Baloo 2", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Hiếu 🎅', dropper.x, dy + dropper.r + 4.5);
+
+            ctx.restore();
+        }
+
+        function drawPlayerThao() {
+            ctx.save();
+            const bounceY = Math.sin(player.bounce) * 7;
+            const px = player.x;
+            const py = player.y + bounceY;
+
+            // Đổ bóng
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(px, player.y + 30, player.w * 0.48, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Avatar Thảo nhô lên đáng yêu phía sau giỏ
+            drawAvatarCircle(ctx, photos.thao, drawChibiThao, px, py - 24, 24, '#fda4af');
+            if (player.sadTimer > 0) {
+                ctx.font = '22px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('😢', px + 26, py - 38);
+            }
+
+            // Thân giỏ Noel đỏ viền vàng
+            const grad = ctx.createLinearGradient(px - 44, py - 10, px + 44, py + 28);
+            grad.addColorStop(0, '#e11d48');
+            grad.addColorStop(1, '#991b1b');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(px - 50, py - 10);
+            ctx.lineTo(px + 50, py - 10);
+            ctx.lineTo(px + 38, py + 26);
+            ctx.quadraticCurveTo(px, py + 32, px - 38, py + 26);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Viền bông tuyết trắng
+            ctx.fillStyle = '#ffffff';
+            for (let i = -42; i <= 42; i += 16.8) {
+                ctx.beginPath();
+                ctx.arc(px + i, py - 10, 9, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Bảng tên "Thảo"
+            ctx.fillStyle = '#fef3c7';
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(px - 32, py + 1, 64, 22, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#991b1b';
+            ctx.font = 'bold 14px "Baloo 2", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Thảo ❤️', px, py + 12.5);
+
+            ctx.restore();
+        }
+
+        /* =====================================================================
+           9. VÒNG LẶP TRÒ CHƠI CHÍNH
+        ===================================================================== */
+        function loop(timestamp) {
+            if (!game.lastFrame) game.lastFrame = timestamp;
+            const dt = Math.min(0.05, (timestamp - game.lastFrame) / 1000);
+            game.lastFrame = timestamp;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Tuyết rơi nền
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            for (const f of snow) {
+                f.y += f.vy * dt;
+                f.x += f.vx * dt;
+                if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+                if (f.x < -6) f.x = W + 6;
+                if (f.x > W + 6) f.x = -6;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (game.running) {
+                game.elapsed += dt;
+                game.timeLeft -= dt;
+                if (game.feverTime > 0) game.feverTime = Math.max(0, game.feverTime - dt);
+                if (player.bounce > 0) player.bounce = Math.max(0, player.bounce - dt * 12);
+                if (player.sadTimer > 0) player.sadTimer = Math.max(0, player.sadTimer - dt);
+                if (dropper.bob > 0) dropper.bob = Math.max(0, dropper.bob - dt * 10);
+
+                // Di chuyển Hiếu lắc lư ở trên cùng
+                const speedFactor = 1 + (game.elapsed / 45) * 0.7;
+                dropper.x += dropper.vx * speedFactor * dt;
+                if (dropper.x < dropper.r + 22) {
+                    dropper.x = dropper.r + 22;
+                    dropper.vx = Math.abs(dropper.vx);
+                } else if (dropper.x > W - dropper.r - 22) {
+                    dropper.x = W - dropper.r - 22;
+                    dropper.vx = -Math.abs(dropper.vx);
+                }
+
+                // Phím mũi tên di chuyển Thảo
+                if (keys.left) player.x -= player.speed * dt;
+                if (keys.right) player.x += player.speed * dt;
+                player.x = Math.min(Math.max(player.x, player.w / 2 + 6), W - player.w / 2 - 6);
+
+                // Thả quà từ chỗ Hiếu
+                game.spawnTimer -= dt;
+                if (game.spawnTimer <= 0) {
+                    spawnItemFromHiếu();
+                    game.spawnTimer = Math.max(0.32, 0.78 - (game.elapsed / 45) * 0.42);
+                }
+
+                // Cập nhật vật phẩm rơi
+                for (let i = items.length - 1; i >= 0; i--) {
+                    const it = items[i];
+                    it.y += it.vy * dt;
+                    it.x += it.vx * dt;
+                    it.rot += it.vRot * dt;
+
+                    const hitX = Math.abs(it.x - player.x) < (player.w * 0.56);
+                    const hitY = Math.abs(it.y - player.y) < 36;
+
+                    if (hitX && hitY) {
+                        if (it.trap) {
+                            game.lives--;
+                            player.sadTimer = 0.85;
+                            sfxTrap();
+                            document.body.classList.remove('shake-screen');
+                            void document.body.offsetWidth;
+                            document.body.classList.add('shake-screen');
+                            spawnFloatText(it.x, it.y - 25, it.text, it.color, 18);
+                            spawnBurst(it.x, it.y, ['💥', '❄️', '😢'], 12);
+                        } else {
+                            const mult = game.feverTime > 0 ? 2 : 1;
+                            game.score += it.points * mult;
+                            player.bounce = Math.PI;
+                            if (it.kind === 'star') {
+                                game.feverTime = 5;
+                                sfxHeartStar();
+                                spawnBurst(it.x, it.y, ['⭐', '✨', '🌟'], 18);
+                            } else if (it.kind === 'heart') {
+                                sfxHeartStar();
+                                spawnBurst(it.x, it.y, ['💖', '❤️', '💕'], 14);
+                            } else {
+                                sfxPop();
+                                spawnBurst(it.x, it.y, ['✨', '🎁'], 8);
+                            }
+                            const txt = mult > 1 && it.kind !== 'star' ? `${it.text} (x2!)` : it.text;
+                            spawnFloatText(it.x, it.y - 25, txt, it.color, 18);
+                        }
+                        items.splice(i, 1);
+                        updateHud();
+                        if (game.lives <= 0) { endGame(); break; }
+                        continue;
+                    }
+
+                    ctx.save();
+                    ctx.translate(it.x, it.y);
+                    ctx.rotate(it.rot);
+                    ctx.font = `${it.size}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(it.emoji, 0, 0);
+                    ctx.restore();
+
+                    if (it.y > H + 50) items.splice(i, 1);
+                }
+
+                if (game.timeLeft <= 0 && game.running) {
+                    game.timeLeft = 0;
+                    updateHud();
+                    endGame();
+                }
+
+                drawDropperHieu();
+                drawPlayerThao();
+            }
+
+            // Chữ bay
+            for (let i = floatTexts.length - 1; i >= 0; i--) {
+                const ft = floatTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= dt;
+                ft.alpha = Math.max(0, ft.life);
+                if (ft.life <= 0) { floatTexts.splice(i, 1); continue; }
+                ctx.save();
+                ctx.globalAlpha = ft.alpha;
+                ctx.font = `800 ${ft.size}px "Baloo 2", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+                ctx.lineWidth = 4;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+
+            // Hạt pháo hoa
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.vy += p.g * dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                p.alpha = Math.max(0, p.life);
+                if (p.life <= 0) { particles.splice(i, 1); continue; }
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.font = `${p.size}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(p.emoji, p.x, p.y);
+                ctx.restore();
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        /* =====================================================================
+           10. KHỞI CHẠY
+        ===================================================================== */
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            buildFairyLights();
+        });
+
+        window.onload = function () {
+            resizeCanvas();
+            buildFairyLights();
+            initSnow();
+            refreshPreviewAvatars();
+            refreshPolaroid();
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>
